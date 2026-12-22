@@ -1,4 +1,4 @@
-﻿package pk.edu.comsats.csc418;
+package pk.edu.comsats.csc418;
 
 public class Calculator {
 
