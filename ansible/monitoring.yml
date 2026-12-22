@@ -1,0 +1,156 @@
+---
+- name: Install and configure Prometheus and node_exporter
+  hosts: localhost
+  connection: local
+  become: yes
+
+  vars:
+    prometheus_version: "2.53.2"
+    node_exporter_version: "1.8.2"
+    scrape_interval: "15s"
+    high_cpu_threshold: 75
+    node_exporter_target: "localhost:9100"
+    app_target: "localhost:8091"
+    app_metrics_path: "/metrics"
+
+  tasks:
+    - name: Create prometheus system user
+      user:
+        name: prometheus
+        shell: /sbin/nologin
+        system: yes
+        create_home: no
+
+    - name: Create node_exporter system user
+      user:
+        name: node_exporter
+        shell: /sbin/nologin
+        system: yes
+        create_home: no
+
+    - name: Create Prometheus directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: prometheus
+        group: prometheus
+        mode: '0755'
+      loop:
+        - /etc/prometheus
+        - /var/lib/prometheus
+
+    - name: Check if node_exporter binary exists
+      stat:
+        path: /usr/local/bin/node_exporter
+      register: node_exporter_bin
+
+    - name: Download and install node_exporter
+      shell: |
+        curl -sSL "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz" -o /tmp/node_exporter.tar.gz
+        tar -xzf /tmp/node_exporter.tar.gz -C /tmp
+        cp "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter" /usr/local/bin/node_exporter
+        chown node_exporter:node_exporter /usr/local/bin/node_exporter
+        rm -rf /tmp/node_exporter.tar.gz "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64"
+      when: not node_exporter_bin.stat.exists
+
+    - name: Check if prometheus binary exists
+      stat:
+        path: /usr/local/bin/prometheus
+      register: prometheus_bin
+
+    - name: Download and install Prometheus
+      shell: |
+        curl -sSL "https://github.com/prometheus/prometheus/releases/download/v{{ prometheus_version }}/prometheus-{{ prometheus_version }}.linux-amd64.tar.gz" -o /tmp/prometheus.tar.gz
+        tar -xzf /tmp/prometheus.tar.gz -C /tmp
+        cp "/tmp/prometheus-{{ prometheus_version }}.linux-amd64/prometheus" /usr/local/bin/prometheus
+        cp "/tmp/prometheus-{{ prometheus_version }}.linux-amd64/promtool" /usr/local/bin/promtool
+        chown prometheus:prometheus /usr/local/bin/prometheus /usr/local/bin/promtool
+        rm -rf /tmp/prometheus.tar.gz "/tmp/prometheus-{{ prometheus_version }}.linux-amd64"
+      when: not prometheus_bin.stat.exists
+
+    - name: Deploy node_exporter systemd service
+      copy:
+        dest: /etc/systemd/system/node_exporter.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Prometheus Node Exporter
+          After=network.target
+
+          [Service]
+          User=node_exporter
+          Group=node_exporter
+          Type=simple
+          ExecStart=/usr/local/bin/node_exporter
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart node_exporter
+
+    - name: Deploy Prometheus systemd service
+      copy:
+        dest: /etc/systemd/system/prometheus.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Prometheus Monitoring
+          After=network.target
+
+          [Service]
+          User=prometheus
+          Group=prometheus
+          Type=simple
+          ExecStart=/usr/local/bin/prometheus \
+            --config.file=/etc/prometheus/prometheus.yml \
+            --storage.tsdb.path=/var/lib/prometheus/
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart prometheus
+
+    - name: Deploy and validate alert rules with promtool
+      template:
+        src: templates/alerts.yml.j2
+        dest: /etc/prometheus/alerts.yml
+        owner: prometheus
+        group: prometheus
+        mode: '0644'
+        validate: '/usr/local/bin/promtool check rules %s'
+      notify: Restart prometheus
+
+    - name: Deploy and validate prometheus.yml with promtool
+      template:
+        src: templates/prometheus.yml.j2
+        dest: /etc/prometheus/prometheus.yml
+        owner: prometheus
+        group: prometheus
+        mode: '0644'
+        validate: '/usr/local/bin/promtool check config %s'
+      notify: Restart prometheus
+
+    - name: Ensure node_exporter is started and enabled
+      systemd:
+        name: node_exporter
+        state: started
+        enabled: yes
+        daemon_reload: yes
+
+    - name: Ensure Prometheus is started and enabled
+      systemd:
+        name: prometheus
+        state: started
+        enabled: yes
+        daemon_reload: yes
+
+  handlers:
+    - name: Restart node_exporter
+      systemd:
+        name: node_exporter
+        state: restarted
+        daemon_reload: yes
+
+    - name: Restart prometheus
+      systemd:
+        name: prometheus
+        state: restarted
+        daemon_reload: yes
