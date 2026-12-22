@@ -16,54 +16,6 @@
 
   <dependencies>
     <dependency>
-
-cat << 'EOF' > pom.xml
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion>
-
-  <groupId>pk.edu.comsats.csc418</groupId>
-  <artifactId>shopcalc</artifactId>
-  <version>1.0</version>
-  <packaging>jar</packaging>
-
-  <properties>
-    <maven.compiler.release>17</maven.compiler.release>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-  </properties>
-
-  <dependencies>
-    <dependency>
-
-
-
-[200~git clone https://github.com/kanpekidev-glitch/csc418-final-91.git
-cd csc418-final-91
-
-mkdir -p src/main/java/pk/edu/comsats/csc418
-mkdir -p src/test/java/pk/edu/comsats/csc418
-
-cat << 'EOF' > pom.xml
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <modelVersion>4.0.0</modelVersion>
-
-  <groupId>pk.edu.comsats.csc418</groupId>
-  <artifactId>shopcalc</artifactId>
-  <version>1.0</version>
-  <packaging>jar</packaging>
-
-  <properties>
-    <maven.compiler.release>17</maven.compiler.release>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-  </properties>
-
-  <dependencies>
-    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <version>5.11.4</version>
